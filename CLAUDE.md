@@ -29,6 +29,9 @@ AI 呼び出しを伴う動作確認は `TOIITO_FAKE_AI=1` で（実 API を自�
   実装・テスト追加・バグ修正・レビュー・リファクタのすべてが対象
 - 隣接ファイルを読まずに新規ファイルを書くときは、先に `.claude/rules/coding.md` と該当言語の `languages/<lang>.md`（画面へ触るなら `design.md` も）を Read する
 - 書き終えたら、PR の前に skill `review-checklist` の表を、変更した各コメント・名前・ファイルへ当てる
+- `review-checklist` の後、PR を作る前に一度だけ skill `perspective-review` を回し、戻った指摘を確かめてから PR にする
+  サブエージェント `perspective-reviewer`（`.claude/agents/`）が、自動レビューと同じ観点（style・design・security）の md（`perspective-review/perspectives/`）を、書いた本人と別の文脈で読む
+  PR を作った後の再レビューは、人間が頼んだときだけ回す
 - `karpathy-guidelines` は外部由来（https://github.com/multica-ai/andrej-karpathy-skills の 2c60614、MIT）で、クラウドの空のコンテナでも初回から効くよう本体を `.claude/skills/` へ同梱してある
   上流の更新は手で取り込む
 
