@@ -1,0 +1,6 @@
+process\.env|os\.environ|getenv|secrets\.
+innerHTML|dangerouslySetInnerHTML|eval\(|new Function\(
+child_process|execSync|spawn\(|subprocess|os\.system
+fetch\(|axios|requests\.(get|post)|urllib
+\$queryRaw|\$executeRaw|\.raw\(|cursor\.execute
+cookie|session|token|password|auth
