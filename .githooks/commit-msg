@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# コミット本文の禁止語を検査する。
+# コミット本文の禁止語を検査し、本文の行数が上限を超えたら警告する。
 #
 # 語の一覧は .vocabulary/banned.tsv が持ち、scripts/lint-vocabulary.sh が読む(正本は .claude/rules/writing.md「語彙と読み手」節の表)。
 # コミット本文はマージされた後に直せないので、報告でなく commit の前で止める。
@@ -17,6 +17,20 @@ set -uo pipefail
 
 MSG_FILE="$1"
 ROOT=$(git rev-parse --show-toplevel)
+
+# 本文の行数は .claude/rules/writing.md「コミットの本文」の上限（3 行）と比べ、超えたら警告だけを出す。
+# 止める形にすると、3 行に収まらない正当な本文のたびに --no-verify が要り、下の語彙の検査まで飛ばすことになる。
+# 数えるのは件名の後の空でない行で、コメント行・scissors 行より後・`Co-authored-by:` のような trailer を除く。
+body_lines=$(sed '/^# -\{24\} >8 -\{24\}$/,$d' "$MSG_FILE" \
+  | grep -v '^#' \
+  | awk 'NR == 1 { next } NF > 0' \
+  | grep -Evc '^[A-Za-z]+(-[A-Za-z]+)+: ')
+if [ "$body_lines" -gt 3 ]; then
+  {
+    echo "commit-msg: 本文が ${body_lines} 行ある（上限は 3 行。コミットは止めない）。"
+    echo "  削る行の型は .claude/rules/writing.md「コミットの本文」の表。"
+  } >&2
+fi
 
 LINT="$ROOT/scripts/lint-vocabulary.sh"
 

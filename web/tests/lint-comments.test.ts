@@ -28,7 +28,7 @@ function hasRepositoryWordFile(name: "allow" | "deny"): boolean {
 }
 
 /** `source` をリポジトリの語で検査し、違反した規則の ID だけを並べて返す。 */
-function rulesOf(source: string, fileName = "sample.ts"): string[] {
+function getRules(source: string, fileName = "sample.ts"): string[] {
   return lintSource(fileName, source, {
     vocabulary: repositoryVocabulary,
   }).map((violation) => violation.rule);
@@ -44,11 +44,11 @@ describe("モジュール冒頭コメント", () => {
 export const a = 1;
 `;
 
-    expect(rulesOf(source)).toEqual([]);
+    expect(getRules(source)).toEqual([]);
   });
 
   it("冒頭コメントが無ければ useModuleHeader", () => {
-    expect(rulesOf('import fs from "node:fs";\n')).toEqual([
+    expect(getRules('import fs from "node:fs";\n')).toEqual([
       "comments/useModuleHeader",
     ]);
   });
@@ -59,7 +59,7 @@ export const a = 1;
 export const a = 1;
 `;
 
-    expect(rulesOf(source)).toEqual(["comments/useJsDocModuleHeader"]);
+    expect(getRules(source)).toEqual(["comments/useJsDocModuleHeader"]);
   });
 
   it("import に接した冒頭コメントは、空行が無ければ useBlankLineAfterModuleHeader", () => {
@@ -69,7 +69,9 @@ export const a = 1;
 import fs from "node:fs";
 `;
 
-    expect(rulesOf(source)).toEqual(["comments/useBlankLineAfterModuleHeader"]);
+    expect(getRules(source)).toEqual([
+      "comments/useBlankLineAfterModuleHeader",
+    ]);
   });
 
   it("宣言に接した JSDoc は冒頭コメントに数えない（useModuleHeader）", () => {
@@ -81,7 +83,7 @@ export function createQuestion() {}
 
     // 空行を置けと促すと、この JSDoc を関数から剥がすことになる。
     // 冒頭コメントが「無い」のが実態で、直すべきは冒頭コメントの不在。
-    expect(rulesOf(source)).toEqual(["comments/useModuleHeader"]);
+    expect(getRules(source)).toEqual(["comments/useModuleHeader"]);
   });
 
   it("冒頭コメントと宣言の JSDoc が続くときは、冒頭コメントの側を見る", () => {
@@ -94,7 +96,9 @@ export function createQuestion() {}
 export function createQuestion() {}
 `;
 
-    expect(rulesOf(source)).toEqual(["comments/useBlankLineAfterModuleHeader"]);
+    expect(getRules(source)).toEqual([
+      "comments/useBlankLineAfterModuleHeader",
+    ]);
   });
 
   it('"use server" の後に置いた冒頭コメントも冒頭として認める', () => {
@@ -108,7 +112,7 @@ export function createQuestion() {}
 export async function act() {}
 `;
 
-    expect(rulesOf(source)).toEqual([]);
+    expect(getRules(source)).toEqual([]);
   });
 
   it("冒頭コメントの行番号を報告する", () => {
@@ -125,13 +129,13 @@ describe("テストファイルの免除", () => {
   it("冒頭コメントが無くても通る", () => {
     const source = 'import { it } from "vitest";\n';
 
-    expect(rulesOf(source, "src/app/page.test.tsx")).toEqual([]);
+    expect(getRules(source, "src/app/page.test.tsx")).toEqual([]);
   });
 
   it("spec という名前も同じに扱う", () => {
     const source = 'import { it } from "vitest";\n';
 
-    expect(rulesOf(source, "src/lib/range.spec.ts")).toEqual([]);
+    expect(getRules(source, "src/lib/range.spec.ts")).toEqual([]);
   });
 
   it("免れるのは要求だけで、書いたなら /** */ を要求する", () => {
@@ -140,7 +144,7 @@ describe("テストファイルの免除", () => {
 import { it } from "vitest";
 `;
 
-    expect(rulesOf(source, "src/lib/range.test.ts")).toEqual([
+    expect(getRules(source, "src/lib/range.test.ts")).toEqual([
       "comments/useJsDocModuleHeader",
     ]);
   });
@@ -151,7 +155,7 @@ import { it } from "vitest";
 import { it } from "vitest";
 `;
 
-    expect(rulesOf(source, "src/lib/range.test.ts")).toContain(
+    expect(getRules(source, "src/lib/range.test.ts")).toContain(
       "comments/useOneSentencePerLine",
     );
   });
@@ -159,7 +163,7 @@ import { it } from "vitest";
   it("test.ts という名前そのものは免除しない", () => {
     const source = 'import { it } from "vitest";\n';
 
-    expect(rulesOf(source, "src/test.ts")).toEqual([
+    expect(getRules(source, "src/test.ts")).toEqual([
       "comments/useModuleHeader",
     ]);
   });
@@ -177,7 +181,7 @@ export function f(name: string) {
 }
 `;
 
-    expect(rulesOf(source)).toEqual(["comments/noJsDocTypeAnnotation"]);
+    expect(getRules(source)).toEqual(["comments/noJsDocTypeAnnotation"]);
   });
 
   it("@returns の型注釈も検出する", () => {
@@ -189,7 +193,7 @@ export function f() {
 }
 `;
 
-    expect(rulesOf(source)).toEqual(["comments/noJsDocTypeAnnotation"]);
+    expect(getRules(source)).toEqual(["comments/noJsDocTypeAnnotation"]);
   });
 
   it("型を伴わない @param は通す（型が語れない制約はここに書く）", () => {
@@ -201,7 +205,7 @@ export function f(offset: number) {
 }
 `;
 
-    expect(rulesOf(source)).toEqual([]);
+    expect(getRules(source)).toEqual([]);
   });
 
   it("// コメント内の記述は JSDoc として扱わない", () => {
@@ -212,7 +216,7 @@ export function f(name: string) {
 }
 `;
 
-    expect(rulesOf(source)).toEqual([]);
+    expect(getRules(source)).toEqual([]);
   });
 });
 
@@ -225,7 +229,7 @@ export const a = url;
 
     // 冒頭コメント欠如の一件だけが出る。
     // url の // をコメントと読むと useJsDocModuleHeader も一緒に出て、指摘が二重になる。
-    expect(rulesOf(source)).toEqual(["comments/useModuleHeader"]);
+    expect(getRules(source)).toEqual(["comments/useModuleHeader"]);
   });
 
   it("tsx の JSX テキスト中の記号にも騙されない", () => {
@@ -239,7 +243,7 @@ export default function Page() {
 }
 `;
 
-    expect(rulesOf(source, "page.tsx")).toEqual([]);
+    expect(getRules(source, "page.tsx")).toEqual([]);
   });
 });
 
@@ -254,7 +258,7 @@ describe("改行の位置", () => {
 export function f() {}
 `;
 
-    expect(rulesOf(source)).toEqual([]);
+    expect(getRules(source)).toEqual([]);
   });
 
   it("文の途中で改行していれば useSentenceEndLineBreak", () => {
@@ -265,7 +269,7 @@ export function f() {}
 export function f() {}
 `;
 
-    expect(rulesOf(source)).toEqual(["comments/useSentenceEndLineBreak"]);
+    expect(getRules(source)).toEqual(["comments/useSentenceEndLineBreak"]);
   });
 
   it("読点で折った行も捕まえる", () => {
@@ -278,7 +282,7 @@ export function f() {}
 
     // 読点は日本語の意味の切れ目ではあるが、桁で折った跡と見分けが付かない。
     // 折りたくなった時点で、それは折る合図ではなく文を割る合図。
-    expect(rulesOf(source)).toEqual(["comments/useSentenceEndLineBreak"]);
+    expect(getRules(source)).toEqual(["comments/useSentenceEndLineBreak"]);
   });
 
   it("英文の終止符も文の終わりと見なす", () => {
@@ -289,7 +293,7 @@ export function f() {}
 export function f() {}
 `;
 
-    expect(rulesOf(source)).toEqual([]);
+    expect(getRules(source)).toEqual([]);
   });
 
   it("空行を挟んだ段落の切れ目では見ない", () => {
@@ -301,7 +305,7 @@ export function f() {}
 export function f() {}
 `;
 
-    expect(rulesOf(source)).toEqual([]);
+    expect(getRules(source)).toEqual([]);
   });
 
   it("次行が箇条・矢印で始まるなら文の続きではない", () => {
@@ -312,7 +316,7 @@ export function f() {}
 export function f() {}
 `;
 
-    expect(rulesOf(source)).toEqual([]);
+    expect(getRules(source)).toEqual([]);
   });
 
   it("箇条の項目の中は句点が無くても通る", () => {
@@ -326,7 +330,7 @@ export function f() {}
 `;
 
     // 規約が項目の中の文に句点を付けないと決めているので、行末の句点を折った跡と読まない。
-    expect(rulesOf(source)).toEqual([]);
+    expect(getRules(source)).toEqual([]);
   });
 
   it("空行で箇条が終われば、その後ろの散文は見る", () => {
@@ -340,7 +344,7 @@ export function f() {}
 export function f() {}
 `;
 
-    expect(rulesOf(source)).toEqual(["comments/useSentenceEndLineBreak"]);
+    expect(getRules(source)).toEqual(["comments/useSentenceEndLineBreak"]);
   });
 
   it("表の行は散文でないと宣言できる", () => {
@@ -355,7 +359,7 @@ export function f() {}
 export function f() {}
 `;
 
-    expect(rulesOf(source)).toEqual([]);
+    expect(getRules(source)).toEqual([]);
   });
 
   it("コードフェンスの内側は見ない", () => {
@@ -372,7 +376,7 @@ export function f() {}
 
     // 区間はフェンスの行ごと空行に見せる。
     // コードは散文でないので行末の記号に意味が無く、フェンスの行そのものも散文ではない。
-    expect(rulesOf(source)).toEqual([]);
+    expect(getRules(source)).toEqual([]);
   });
 
   it("閉じないフェンスは塊の末尾までを区間と見なす", () => {
@@ -384,7 +388,7 @@ export function f() {}
 export function f() {}
 `;
 
-    expect(rulesOf(source)).toEqual([]);
+    expect(getRules(source)).toEqual([]);
   });
 
   it("フェンスの外へ戻れば見る", () => {
@@ -399,7 +403,7 @@ export function f() {}
 export function f() {}
 `;
 
-    expect(rulesOf(source)).toEqual(["comments/useSentenceEndLineBreak"]);
+    expect(getRules(source)).toEqual(["comments/useSentenceEndLineBreak"]);
   });
 
   it("連続する行コメントも一つの塊として見る", () => {
@@ -411,7 +415,7 @@ export function f() {
 }
 `;
 
-    expect(rulesOf(source)).toEqual(["comments/useSentenceEndLineBreak"]);
+    expect(getRules(source)).toEqual(["comments/useSentenceEndLineBreak"]);
   });
 
   it("行末コメントは上下の行と繋げない", () => {
@@ -422,7 +426,7 @@ export function f() {
 `;
 
     // 各行が手前のコードに付く独立した注釈で、三行で一つの文を成してはいない。
-    expect(rulesOf(source)).toEqual([]);
+    expect(getRules(source)).toEqual([]);
   });
 
   it("折れた行の行番号を報告する", () => {
@@ -451,7 +455,7 @@ describe("一文一行", () => {
 export function f() {}
 `;
 
-    expect(rulesOf(source)).toEqual([]);
+    expect(getRules(source)).toEqual([]);
   });
 
   it("1 行に 2 文あれば useOneSentencePerLine", () => {
@@ -461,7 +465,7 @@ export function f() {}
 export function f() {}
 `;
 
-    expect(rulesOf(source)).toEqual(["comments/useOneSentencePerLine"]);
+    expect(getRules(source)).toEqual(["comments/useOneSentencePerLine"]);
   });
 
   it("箇条の項目の中でも 2 文あれば useOneSentencePerLine", () => {
@@ -473,7 +477,7 @@ export function f() {}
 `;
 
     // 項目の中も 1 行 1 文なので、行末の句点を外す規約は行の途中の句点まで許さない。
-    expect(rulesOf(source)).toEqual(["comments/useOneSentencePerLine"]);
+    expect(getRules(source)).toEqual(["comments/useOneSentencePerLine"]);
   });
 
   it("括弧の内側の句点では割らせない", () => {
@@ -485,7 +489,7 @@ export function f() {}
 
     // 括弧が閉じるまで文は終わっていない。
     // ここで割ると括弧が行を跨ぐ。
-    expect(rulesOf(source)).toEqual([]);
+    expect(getRules(source)).toEqual([]);
   });
 
   it("句点の後ろの閉じ強調では割らせない", () => {
@@ -497,7 +501,7 @@ export function f() {}
 
     // 強調の内側に句点を置いた形は 1 文である。
     // ここで割ると強調が行を跨ぐか、句点を強調の外へ動かすことになる。
-    expect(rulesOf(source)).toEqual([]);
+    expect(getRules(source)).toEqual([]);
   });
 
   it("飾りの後ろに本文が続けば割らせる", () => {
@@ -507,7 +511,7 @@ export function f() {}
 export function f() {}
 `;
 
-    expect(rulesOf(source)).toEqual(["comments/useOneSentencePerLine"]);
+    expect(getRules(source)).toEqual(["comments/useOneSentencePerLine"]);
   });
 
   it("行を跨いだ括弧の後ろ半分は 1 文と数える", () => {
@@ -519,7 +523,7 @@ export function f() {}
 `;
 
     // 開きは前の行にあるので、2 行目の閉じ括弧は深さで免除できない。
-    expect(rulesOf(source)).toEqual([]);
+    expect(getRules(source)).toEqual([]);
   });
 
   it("1 行完結の JSDoc も見る", () => {
@@ -527,7 +531,7 @@ export function f() {}
 export function f() {}
 `;
 
-    expect(rulesOf(source)).toEqual(["comments/useOneSentencePerLine"]);
+    expect(getRules(source)).toEqual(["comments/useOneSentencePerLine"]);
   });
 
   it("1 文だけの 1 行 JSDoc は通る", () => {
@@ -535,7 +539,7 @@ export function f() {}
 export function f() {}
 `;
 
-    expect(rulesOf(source)).toEqual([]);
+    expect(getRules(source)).toEqual([]);
   });
 
   it("行コメントも見る", () => {
@@ -546,7 +550,7 @@ export function f() {
 }
 `;
 
-    expect(rulesOf(source)).toEqual(["comments/useOneSentencePerLine"]);
+    expect(getRules(source)).toEqual(["comments/useOneSentencePerLine"]);
   });
 
   it("英文の終止符では割らせない", () => {
@@ -558,7 +562,7 @@ export function f() {}
 
     // 句点で 1 回割れば済む。
     // ファイル名や拡張子のドットを文の終わりに数えると、パスを書いた行がすべて違反になる。
-    expect(rulesOf(source)).toEqual(["comments/useOneSentencePerLine"]);
+    expect(getRules(source)).toEqual(["comments/useOneSentencePerLine"]);
   });
 
   it("2 文目のある行の行番号を報告する", () => {
@@ -605,7 +609,7 @@ export function f() {}
 export function f() {}
 `;
 
-    expect(rulesOf(source)).toEqual([]);
+    expect(getRules(source)).toEqual([]);
   });
 
   it("除外語に挙げた複合語では報告しない", () => {
@@ -616,7 +620,7 @@ export function f() {}
 export function f() {}
 `;
 
-    expect(rulesOf(source)).toEqual([]);
+    expect(getRules(source)).toEqual([]);
   });
 
   it("除外語を取り除いた残りに語があれば報告する", () => {
@@ -626,14 +630,14 @@ export function f() {}
 export function f() {}
 `;
 
-    expect(rulesOf(source)).toEqual(["comments/noBannedWord"]);
+    expect(getRules(source)).toEqual(["comments/noBannedWord"]);
   });
 
   it("コメントの外の文字列リテラルでは報告しない", () => {
     const source = `${header}export const a = "落とす";
 `;
 
-    expect(rulesOf(source)).toEqual([]);
+    expect(getRules(source)).toEqual([]);
   });
 });
 
@@ -804,7 +808,7 @@ export function f() {
 }
 `;
 
-    expect(rulesOf(source)).toEqual([]);
+    expect(getRules(source)).toEqual([]);
   });
 
   it("JSDoc の無い関数宣言は useJsDocOnFunction", () => {
@@ -813,7 +817,7 @@ export function f() {
 }
 `;
 
-    expect(rulesOf(source)).toEqual(["comments/useJsDocOnFunction"]);
+    expect(getRules(source)).toEqual(["comments/useJsDocOnFunction"]);
   });
 
   it("関数を初期化子に持つ変数と、関数を包む呼び出しも見る", () => {
@@ -822,7 +826,7 @@ export function f() {
 export const g = cache(async () => 2);
 `;
 
-    expect(rulesOf(source)).toEqual([
+    expect(getRules(source)).toEqual([
       "comments/useJsDocOnFunction",
       "comments/useJsDocOnFunction",
     ]);
@@ -837,7 +841,7 @@ class Sender {
 }
 `;
 
-    expect(rulesOf(source)).toEqual(["comments/useJsDocOnFunction"]);
+    expect(getRules(source)).toEqual(["comments/useJsDocOnFunction"]);
   });
 
   it("JSDoc と宣言の間にリンタへの指示が挟まっても、JSDoc があると見なす", () => {
@@ -848,7 +852,7 @@ export function limit_value() {
 }
 `;
 
-    expect(rulesOf(source)).toEqual([]);
+    expect(getRules(source)).toEqual([]);
   });
 
   it("関数の中で作る関数は見ない", () => {
@@ -860,7 +864,7 @@ export function f() {
 }
 `;
 
-    expect(rulesOf(source)).toEqual([]);
+    expect(getRules(source)).toEqual([]);
   });
 });
 
@@ -872,7 +876,7 @@ describe("宣言の直前の行コメント", () => {
 export const LIMIT = 1;
 `;
 
-    expect(rulesOf(source)).toEqual([
+    expect(getRules(source)).toEqual([
       "comments/noLineCommentBeforeDeclaration",
     ]);
   });
@@ -884,7 +888,7 @@ export const LIMIT = 1;
 export const LIMIT = 1;
 `;
 
-    expect(rulesOf(source)).toEqual([]);
+    expect(getRules(source)).toEqual([]);
   });
 
   it("リンタへの指示は説明ではないので通る", () => {
@@ -893,7 +897,7 @@ export const LIMIT = 1;
 export const limit_value = 1;
 `;
 
-    expect(rulesOf(source)).toEqual([]);
+    expect(getRules(source)).toEqual([]);
   });
 
   it("関数本体の中の // は見ない", () => {
@@ -906,7 +910,7 @@ export function f() {
 }
 `;
 
-    expect(rulesOf(source)).toEqual([]);
+    expect(getRules(source)).toEqual([]);
   });
 });
 
@@ -925,7 +929,7 @@ export function f() {
 }
 `;
 
-    expect(rulesOf(source)).toEqual([]);
+    expect(getRules(source)).toEqual([]);
   });
 
   it("3 文あれば maxReasonSentences", () => {
@@ -941,7 +945,7 @@ export function f() {
 }
 `;
 
-    expect(rulesOf(source)).toEqual(["comments/maxReasonSentences"]);
+    expect(getRules(source)).toEqual(["comments/maxReasonSentences"]);
   });
 
   it("呼び手が踏んだ誤りを添えた例外の宣言があれば、3 文あっても通る", () => {
@@ -958,7 +962,7 @@ export function f() {
 }
 `;
 
-    expect(rulesOf(source)).toEqual([]);
+    expect(getRules(source)).toEqual([]);
   });
 
   it("誤りを書かない例外の宣言では、上限から外さない", () => {
@@ -975,7 +979,7 @@ export function f() {
 }
 `;
 
-    expect(rulesOf(source)).toEqual(["comments/maxReasonSentences"]);
+    expect(getRules(source)).toEqual(["comments/maxReasonSentences"]);
   });
 
   it("空行より上の要約は数えない", () => {
@@ -989,7 +993,7 @@ export function f() {
 }
 `;
 
-    expect(rulesOf(source)).toEqual([]);
+    expect(getRules(source)).toEqual([]);
   });
 
   it("箇条の行は数えない", () => {
@@ -1006,7 +1010,7 @@ export function f() {
 }
 `;
 
-    expect(rulesOf(source)).toEqual([]);
+    expect(getRules(source)).toEqual([]);
   });
 
   it("定数の JSDoc は数えない", () => {
@@ -1020,7 +1024,7 @@ export function f() {
 export const LIMIT = 1;
 `;
 
-    expect(rulesOf(source)).toEqual([]);
+    expect(getRules(source)).toEqual([]);
   });
 
   it("3 文目の行番号を報告する", () => {
@@ -1050,7 +1054,7 @@ export function f() {
 }
 `;
 
-    expect(rulesOf(source)).toEqual([]);
+    expect(getRules(source)).toEqual([]);
   });
 
   it("どこにも現れない識別子は useExistingIdentifier", () => {
@@ -1060,7 +1064,7 @@ export function f() {
 }
 `;
 
-    expect(rulesOf(source)).toEqual(["comments/useExistingIdentifier"]);
+    expect(getRules(source)).toEqual(["comments/useExistingIdentifier"]);
   });
 
   it("他のファイルに現れる識別子は、集めた名前を渡せば通る", () => {
@@ -1090,7 +1094,7 @@ export function f() {
 }
 `;
 
-    expect(rulesOf(source)).toEqual([]);
+    expect(getRules(source)).toEqual([]);
   });
 
   it("小文字だけの語と、識別子でない字面は見ない", () => {
@@ -1100,7 +1104,7 @@ export function f() {
 }
 `;
 
-    expect(rulesOf(source)).toEqual([]);
+    expect(getRules(source)).toEqual([]);
   });
 
   it("実在しないファイル名は useExistingIdentifier", () => {
@@ -1110,7 +1114,7 @@ export function f() {
 }
 `;
 
-    expect(rulesOf(source)).toEqual(["comments/useExistingIdentifier"]);
+    expect(getRules(source)).toEqual(["comments/useExistingIdentifier"]);
   });
 
   it("検査対象のファイルの末尾に一致するパスは通る", () => {
@@ -1137,7 +1141,7 @@ export function f() {
 }
 `;
 
-    expect(rulesOf(source)).toEqual([]);
+    expect(getRules(source)).toEqual([]);
   });
 
   it("例として挙げた名前は実在しなくてよい", () => {
@@ -1147,7 +1151,7 @@ export function f() {
 }
 `;
 
-    expect(rulesOf(source)).toEqual([]);
+    expect(getRules(source)).toEqual([]);
   });
 });
 
@@ -1163,7 +1167,7 @@ export function f() {
 }
 `;
 
-    expect(rulesOf(source)).toEqual(["comments/noDanglingEmDash"]);
+    expect(getRules(source)).toEqual(["comments/noDanglingEmDash"]);
   });
 
   it("対で挟む挿入は通る", () => {
@@ -1175,7 +1179,7 @@ export function f() {
 }
 `;
 
-    expect(rulesOf(source)).toEqual([]);
+    expect(getRules(source)).toEqual([]);
   });
 
   it("括弧の内側の —— は通る", () => {
@@ -1187,7 +1191,7 @@ export function f() {
 }
 `;
 
-    expect(rulesOf(source)).toEqual([]);
+    expect(getRules(source)).toEqual([]);
   });
 
   it("コード片の中の —— は見ない", () => {
@@ -1199,6 +1203,6 @@ export function f() {
 }
 `;
 
-    expect(rulesOf(source)).toEqual([]);
+    expect(getRules(source)).toEqual([]);
   });
 });

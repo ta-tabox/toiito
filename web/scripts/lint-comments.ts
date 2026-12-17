@@ -349,7 +349,7 @@ function checkModuleHeader(
     ? []
     : [
         {
-          line: lineOf(source, bodyStart),
+          line: getLine(source, bodyStart),
           rule: "comments/useModuleHeader",
           message:
             "モジュール冒頭コメントが無い。責務と、引き受けない境界を書く（ファイル名の言い換えにしない）",
@@ -376,7 +376,7 @@ function checkModuleHeader(
   if (!header.text.startsWith("/**")) {
     return [
       {
-        line: lineOf(source, header.start),
+        line: getLine(source, header.start),
         rule: "comments/useJsDocModuleHeader",
         message: "モジュール冒頭コメントは /** */ で書く",
         severity: "error",
@@ -389,7 +389,7 @@ function checkModuleHeader(
   if (!isFollowedByBlankLine(text, header.end)) {
     return [
       {
-        line: lineOf(source, header.end),
+        line: getLine(source, header.end),
         rule: "comments/useBlankLineAfterModuleHeader",
         message:
           "モジュール冒頭コメントの後に空行を置く。空行が無いと直下の宣言への JSDoc として読まれる",
@@ -420,7 +420,7 @@ function checkJsDocTypeAnnotations(
 
     for (const match of comment.text.matchAll(JSDOC_TYPE_ANNOTATION)) {
       violations.push({
-        line: lineOf(source, comment.start + match.index),
+        line: getLine(source, comment.start + match.index),
         rule: "comments/noJsDocTypeAnnotation",
         message: `@${match[1]} の型注釈は TS の型と重複する。型が語れない制約だけ書く`,
         severity: "error",
@@ -641,7 +641,7 @@ function closestLeadingComment(
  *
  * 直前のコメントが `/**` で始まっていても、空行を挟んでいれば宣言の説明ではなくモジュールへの注釈である。
  */
-function jsDocOf(text: string, node: ts.Node): ts.CommentRange | undefined {
+function getJsDoc(text: string, node: ts.Node): ts.CommentRange | undefined {
   const closest = closestLeadingComment(text, node);
 
   if (
@@ -668,12 +668,12 @@ function checkJsDocOnFunctions(
   const violations: Violation[] = [];
 
   for (const node of documentedDeclarations(source)) {
-    if (jsDocOf(text, node) !== undefined) {
+    if (getJsDoc(text, node) !== undefined) {
       continue;
     }
 
     violations.push({
-      line: lineOf(source, node.getStart(source)),
+      line: getLine(source, node.getStart(source)),
       rule: "comments/useJsDocOnFunction",
       message:
         "関数に JSDoc が無い。1 行目に what を完全な文で書く（export の有無・行数を問わない）",
@@ -732,7 +732,7 @@ function checkLineCommentBeforeDeclaration(
     }
 
     violations.push({
-      line: lineOf(source, closest.pos),
+      line: getLine(source, closest.pos),
       rule: "comments/noLineCommentBeforeDeclaration",
       message:
         "宣言に付く説明は JSDoc（/** */）で書く。// は関数本体の中だけに使う",
@@ -772,13 +772,13 @@ function checkReasonSentences(
   const violations: Violation[] = [];
 
   for (const node of documentedDeclarations(source)) {
-    const closest = jsDocOf(text, node);
+    const closest = getJsDoc(text, node);
 
     if (closest === undefined) {
       continue;
     }
 
-    const first = lineOf(source, closest.pos);
+    const first = getLine(source, closest.pos);
     const lines = maskFencedRegions(
       text
         .slice(closest.pos, closest.end)
@@ -1016,7 +1016,7 @@ function toCommentBlocks(
   };
 
   for (const comment of comments) {
-    const first = lineOf(source, comment.start);
+    const first = getLine(source, comment.start);
 
     if (!comment.text.startsWith("//")) {
       flushRun();
@@ -1174,7 +1174,7 @@ function isFollowedByBlankLine(text: string, end: number): boolean {
  * 文字位置を 1 始まりの行番号へ直す。
  * パーサが返す行番号は 0 始まりだが、エディタと `file:line` の表記は 1 始まり。
  */
-function lineOf(source: ts.SourceFile, position: number): number {
+function getLine(source: ts.SourceFile, position: number): number {
   return source.getLineAndCharacterOfPosition(position).line + 1;
 }
 
