@@ -30,6 +30,7 @@ DISTRIBUTED_FILES=(
   rules/languages/python.md
   skills/coding-standards/SKILL.md
   skills/review-checklist/SKILL.md
+  skills/review-comments/SKILL.md
 )
 
 status=0
