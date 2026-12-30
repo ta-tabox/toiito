@@ -5,10 +5,12 @@ AI をスピードアップではなくスローダウン（自分の問いを�
 見た目と使用感は、規則の正が `.claude/rules/design.md`、値と現況の正が `docs/DESIGN.md`（色・書体・余白・状態の見せ方・残す摩擦）。
 
 ## 正はどこにあるか
-**作業単位と状態の正は GitHub Issues**、順序と横断規約の正は `docs/ROADMAP.md`、決定の正は `docs/adr/`（1決定1レコード・追記のみ・覆すときは supersede。規約は `docs/adr/README.md`）。
-**この三つの外に申し送りの層を持たない**（理由は ADR-20260901-retire-next-md（`NEXT.md` の廃止））。
-続きは open の issue から拾う。
-現在地の一枚が要るときは、写しを保守するのでなく三つから取り直して作る。
+**作業単位と状態の正は GitHub Issues**、決定の正は `docs/adr/`（1決定1レコード・追記のみ・覆すときは supersede。規約は `docs/adr/README.md`）。
+**作る順序は、リポジトリの外で人間が管理する**。
+リポジトリには残タスクの一覧も順番も書かず、申し送りの層も持たない（理由は ADR-20261230-order-outside-repository（作る順序の管理をリポジトリの外へ移す））。
+issue どうしの依存は、各 issue の「前提」欄に書く。
+続きは、前提がすべて閉じた open の issue から拾い、順番に迷ったら人間に訊く。
+文書どうしが矛盾したら、`docs/` の VISION > ARCHITECTURE > DESIGN > HARNESS の順に上位が勝つ。
 
 ## 開発ハーネス（本文は `docs/HARNESS.md`）
 Postgres を立ててから作業する（`compose.yaml`。接続は `DATABASE_URL` と `DIRECT_URL` の二本で、`web/.env.local` に無ければ `web/scripts/checkout-environment.ts` が導く）。
@@ -62,8 +64,16 @@ AI 呼び出しを伴う動作確認は `TOIITO_FAKE_AI=1` で（実 API を自�
 - **push・issue と PR の起票・コメント・close は Claude が叩いてよい**（どれも追記か、reopen で戻る）
 - **戻せない操作（force push・履歴の書き換え・ブランチやタグの削除）と PR のマージは、その都度人間に諾否を訊く**
   マージは main への push が本番デプロイと migration を起こすので、戻る操作に入れない
+- **前の issue に依存する一連の issue は 1 issue 1 PR で積み、各 PR のベースを一つ下の段のブランチにする**
+  一つの PR にまとめると、レビューの単位がすべての issue の差分になる
+  スタックへ足すのは `gh stack` で、使えないセッションでは人間が PR のヘッダの「Add to stack」で足す
+  互いに依存しない issue は 1 PR にまとめてよく、本文に issue ごとの `closes #N` を並べる
+- **マージを押すのは、スタックの最下段にある未マージの PR だけにする**
+  上の段でマージを押すと下の未マージの段もまとめて main へ入り、段ごとの本番デプロイと migration が分かれなくなる
+  issue は、CI の緑と main へのマージで閉じる
 - 下の段を直すたびに上の段の積み直しが起き、lease は他者が後から push した ref を上書きせずに失敗するので、`gh stack` を使えないセッションで Claude が積んだスタック型 PR のブランチを main 以外の名前付きブランチへ `git push --force-with-lease` で送るときは訊かずに叩いてよい
   マージの後の積み直しは GitHub が行うので、Claude は手で行わない
+  マージの後に作業を続けるときは、先に手元のブランチをリモートから取得し直す
 - 機械の判定は `.claude/settings.json` の `permissions`（`gh` のコマンドと MCP の GitHub ツールの両方）と、コマンド全文を見る `.claude/hooks/guard-force-push.sh`・`guard-gh-api.sh` が持つ
   機械は保険で、正はこの節
 - **PR も author は人間**
