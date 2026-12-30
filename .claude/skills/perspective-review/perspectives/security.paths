@@ -1,0 +1,5 @@
+^\.github/
+(^|/)scripts/
+(^|/)\.env
+(^|/)Dockerfile$
+(^|/)(package\.json|pnpm-lock\.yaml|package-lock\.json|yarn\.lock|requirements[^/]*\.txt|pyproject\.toml|poetry\.lock|uv\.lock|Cargo\.(toml|lock)|go\.(mod|sum)|Gemfile(\.lock)?)$

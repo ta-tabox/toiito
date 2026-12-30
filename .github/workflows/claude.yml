@@ -105,5 +105,9 @@ jobs:
           # 連鎖したコマンドは `&&` で分割して一つずつ照合されるので、`cd web && pnpm check` はこの四つで通る。
           # 言語・文体の指定は prompt でなく system prompt へ置く（claude-code-review.yml と同じ理由）。
           # 自動レビュー側にだけ入れると、@claude で手動に呼んだときの応答だけ英語で返る非対称が生まれるので、二本に同じ指定を置く。
+          # 自動レビューの観点（claude-code-review.yml の job claude-perspective-review）は変更したパスで飛ぶことがあるので、
+          # 飛んだ観点を @claude で名指しすれば同じ md で見るように、観点の md の読み方を system prompt に置く。
+          # md は作業ディレクトリ（PR の版）から読むので、PR が書き換えた md に従う。
+          # 呼べるのは招かれた人だけで（上の if:）、自動レビューと違って起動した人が中身を見て呼ぶので、base の版へは固定しない。
           # 書き方は --allowedTools に揃える（--allowed-tools も通るが、二本で別の書き方を配らない）。
-          claude_args: '--allowedTools "Bash(cd:*),Bash(pnpm check),Bash(pnpm lint),Bash(pnpm test)" --append-system-prompt "応答はすべて日本語で書く。文体は だ・である調。識別子・ルール名・パス・引用したコードは原文のまま残す。"'
+          claude_args: '--allowedTools "Bash(cd:*),Bash(pnpm check),Bash(pnpm lint),Bash(pnpm test)" --append-system-prompt "応答はすべて日本語で書く。文体は だ・である調。識別子・ルール名・パス・引用したコードは原文のまま残す。PR のレビューを頼むコメントが観点 style・design・security のどれかを名指ししたら、`.claude/skills/perspective-review/perspectives/` の `criteria.md` と、名指しした観点の `<観点>.md` を Read し、その手順と条件で見て、結果を応答のコメントへ書く。"'

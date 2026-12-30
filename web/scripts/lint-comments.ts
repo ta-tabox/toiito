@@ -227,12 +227,9 @@ const TRAILING_DECORATION = /^[*_`）)」】\s]*$/;
  * 語・言い換え先・除外する複合語の 3 列をタブで区切り、3 列目は空白で区切った語の並びにする。
  *
  * 語の正は `.claude/rules/writing.md`「語彙と読み手」節の表で、このファイルはそれを機械が読める形へ写したもの。
- * リポジトリのルートに無ければ `VOCAB_TEMPLATE_DIRECTORY` の下から読み、`lint-vocabulary.sh` も同じ順で探す。
+ * リポジトリのルートからの相対で、`scripts/lint-vocabulary.sh` も同じファイルを読む。
  */
 const VOCAB_BANNED_FILE = ".vocabulary/banned.tsv";
-
-/** 雛形そのものを持つリポジトリで、配布物を置くディレクトリ。 */
-const VOCAB_TEMPLATE_DIRECTORY = "tools/coding-standards";
 
 /**
  * リポジトリだけの禁止語を 1 行 1 語で持つファイルのパス。
@@ -352,7 +349,7 @@ function checkModuleHeader(
     ? []
     : [
         {
-          line: lineOf(source, bodyStart),
+          line: getLine(source, bodyStart),
           rule: "comments/useModuleHeader",
           message:
             "モジュール冒頭コメントが無い。責務と、引き受けない境界を書く（ファイル名の言い換えにしない）",
@@ -379,7 +376,7 @@ function checkModuleHeader(
   if (!header.text.startsWith("/**")) {
     return [
       {
-        line: lineOf(source, header.start),
+        line: getLine(source, header.start),
         rule: "comments/useJsDocModuleHeader",
         message: "モジュール冒頭コメントは /** */ で書く",
         severity: "error",
@@ -392,7 +389,7 @@ function checkModuleHeader(
   if (!isFollowedByBlankLine(text, header.end)) {
     return [
       {
-        line: lineOf(source, header.end),
+        line: getLine(source, header.end),
         rule: "comments/useBlankLineAfterModuleHeader",
         message:
           "モジュール冒頭コメントの後に空行を置く。空行が無いと直下の宣言への JSDoc として読まれる",
@@ -423,7 +420,7 @@ function checkJsDocTypeAnnotations(
 
     for (const match of comment.text.matchAll(JSDOC_TYPE_ANNOTATION)) {
       violations.push({
-        line: lineOf(source, comment.start + match.index),
+        line: getLine(source, comment.start + match.index),
         rule: "comments/noJsDocTypeAnnotation",
         message: `@${match[1]} の型注釈は TS の型と重複する。型が語れない制約だけ書く`,
         severity: "error",
@@ -644,7 +641,7 @@ function closestLeadingComment(
  *
  * 直前のコメントが `/**` で始まっていても、空行を挟んでいれば宣言の説明ではなくモジュールへの注釈である。
  */
-function jsDocOf(text: string, node: ts.Node): ts.CommentRange | undefined {
+function getJsDoc(text: string, node: ts.Node): ts.CommentRange | undefined {
   const closest = closestLeadingComment(text, node);
 
   if (
@@ -671,12 +668,12 @@ function checkJsDocOnFunctions(
   const violations: Violation[] = [];
 
   for (const node of documentedDeclarations(source)) {
-    if (jsDocOf(text, node) !== undefined) {
+    if (getJsDoc(text, node) !== undefined) {
       continue;
     }
 
     violations.push({
-      line: lineOf(source, node.getStart(source)),
+      line: getLine(source, node.getStart(source)),
       rule: "comments/useJsDocOnFunction",
       message:
         "関数に JSDoc が無い。1 行目に what を完全な文で書く（export の有無・行数を問わない）",
@@ -735,7 +732,7 @@ function checkLineCommentBeforeDeclaration(
     }
 
     violations.push({
-      line: lineOf(source, closest.pos),
+      line: getLine(source, closest.pos),
       rule: "comments/noLineCommentBeforeDeclaration",
       message:
         "宣言に付く説明は JSDoc（/** */）で書く。// は関数本体の中だけに使う",
@@ -775,13 +772,13 @@ function checkReasonSentences(
   const violations: Violation[] = [];
 
   for (const node of documentedDeclarations(source)) {
-    const closest = jsDocOf(text, node);
+    const closest = getJsDoc(text, node);
 
     if (closest === undefined) {
       continue;
     }
 
-    const first = lineOf(source, closest.pos);
+    const first = getLine(source, closest.pos);
     const lines = maskFencedRegions(
       text
         .slice(closest.pos, closest.end)
@@ -817,7 +814,7 @@ function checkReasonSentences(
     violations.push({
       line: reasons[MAX_REASON_SENTENCES].line,
       rule: "comments/maxReasonSentences",
-      message: `理由が ${reasons.length} 文ある。理由は 1 関数 ${MAX_REASON_SENTENCES} 文までにし、3 文目からは ADR へ移してリンク一行を残す。呼び手が実際に踏んだ誤りを挙げられる関数だけは、JSDoc と宣言の間に // lint-comments-allow comments/maxReasonSentences: <その誤り> を置いて上限から外せる`,
+      message: `理由が ${reasons.length} 文あり、上限の ${MAX_REASON_SENTENCES} 文を超えている（上限から外す宣言は REASON_LIMIT_EXCEPTION の JSDoc が書く）。3 文目からは ADR へ移してリンク一行を残す`,
       severity: "error",
     });
   }
@@ -1019,7 +1016,7 @@ function toCommentBlocks(
   };
 
   for (const comment of comments) {
-    const first = lineOf(source, comment.start);
+    const first = getLine(source, comment.start);
 
     if (!comment.text.startsWith("//")) {
       flushRun();
@@ -1177,7 +1174,7 @@ function isFollowedByBlankLine(text: string, end: number): boolean {
  * 文字位置を 1 始まりの行番号へ直す。
  * パーサが返す行番号は 0 始まりだが、エディタと `file:line` の表記は 1 始まり。
  */
-function lineOf(source: ts.SourceFile, position: number): number {
+function getLine(source: ts.SourceFile, position: number): number {
   return source.getLineAndCharacterOfPosition(position).line + 1;
 }
 
@@ -1256,7 +1253,6 @@ function resolveTargets(argv: string[]): string[] {
 /**
  * リポジトリのルートにある `VOCAB_BANNED_FILE`・`VOCAB_DENY_FILE`・`VOCAB_ALLOW_FILE` を読み、語の配列にして返す。
  * ファイルが無い側は空の配列にする。
- * `VOCAB_BANNED_FILE` はルートに無ければ `VOCAB_TEMPLATE_DIRECTORY` の下から読む。
  *
  * ルートは `git rev-parse --show-toplevel` で求め、git を実行できない環境ではカレントディレクトリをルートと見なす。
  * `pnpm lint` はルートでなくパッケージのディレクトリ（toiito では `web/`）で走ることがあるので、カレントディレクトリから語のファイルを探すと見つからない。
@@ -1267,16 +1263,12 @@ export function loadRepositoryVocabulary(): RepositoryVocabulary {
   });
   const root = topLevel.status === 0 ? topLevel.stdout.trim() : ".";
 
-  const bannedFile = [
-    path.join(root, VOCAB_BANNED_FILE),
-    path.join(root, VOCAB_TEMPLATE_DIRECTORY, VOCAB_BANNED_FILE),
-  ].find((file) => fs.existsSync(file));
+  const bannedFile = path.join(root, VOCAB_BANNED_FILE);
 
   return {
-    banned:
-      bannedFile === undefined
-        ? []
-        : toBannedWordList(fs.readFileSync(bannedFile, "utf8")),
+    banned: fs.existsSync(bannedFile)
+      ? toBannedWordList(fs.readFileSync(bannedFile, "utf8"))
+      : [],
     deny: loadWordFile(path.join(root, VOCAB_DENY_FILE)),
     allow: loadWordFile(path.join(root, VOCAB_ALLOW_FILE)),
   };

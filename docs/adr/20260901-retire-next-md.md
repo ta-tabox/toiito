@@ -1,6 +1,6 @@
 # 申し送りの層（`NEXT.md`）を畳む
 
-- **状態**: 採用
+- **状態**: supersede 済み（→ 20261230-order-outside-repository）
 - **決定日**: 2026-09-01
 - **関係する ADR**: 20260829-local-vocabulary-split
 
