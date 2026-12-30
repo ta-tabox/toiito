@@ -5,10 +5,12 @@ AI をスピードアップではなくスローダウン（自分の問いを�
 見た目と使用感は、規則の正が `.claude/rules/design.md`、値と現況の正が `docs/DESIGN.md`（色・書体・余白・状態の見せ方・残す摩擦）。
 
 ## 正はどこにあるか
-**作業単位と状態の正は GitHub Issues**、順序と横断規約の正は `docs/ROADMAP.md`、決定の正は `docs/adr/`（1決定1レコード・追記のみ・覆すときは supersede。規約は `docs/adr/README.md`）。
-**この三つの外に申し送りの層を持たない**（理由は ADR-20260901-retire-next-md（`NEXT.md` の廃止））。
-続きは open の issue から拾う。
-現在地の一枚が要るときは、写しを保守するのでなく三つから取り直して作る。
+**作業単位と状態の正は GitHub Issues**、決定の正は `docs/adr/`（1決定1レコード・追記のみ・覆すときは supersede。規約は `docs/adr/README.md`）。
+**作る順序は、リポジトリの外で人間が管理する**。
+リポジトリには残タスクの一覧も順番も書かず、申し送りの層も持たない（理由は ADR-20261230-order-outside-repository（作る順序の管理をリポジトリの外へ移す））。
+issue どうしの依存は、各 issue の「前提」欄に書く。
+続きは、前提がすべて閉じた open の issue から拾い、順番に迷ったら人間に訊く。
+文書どうしが矛盾したら、`docs/` の VISION > ARCHITECTURE > DESIGN > HARNESS の順に上位が勝つ。
 
 ## 開発ハーネス（本文は `docs/HARNESS.md`）
 Postgres を立ててから作業する（`compose.yaml`。接続は `DATABASE_URL` と `DIRECT_URL` の二本で、`web/.env.local` に無ければ `web/scripts/checkout-environment.ts` が導く）。

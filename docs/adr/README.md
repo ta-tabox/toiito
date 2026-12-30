@@ -1,8 +1,7 @@
 # ADR — 決定と経緯の置き場
 
 このリポジトリの決定は、1決定1レコードでここに置く。
-`docs/ARCHITECTURE.md` が持つのは**現況**、`docs/ROADMAP.md` が持つのは**順序**、
-`docs/HARNESS.md` が持つのは**検証**で、**なぜそう決めたか**を持つのはここだけ。
+`docs/ARCHITECTURE.md` が持つのは**現況**、`docs/HARNESS.md` が持つのは**検証**で、**なぜそう決めたか**を持つのはここだけ。
 
 ## 規約
 
@@ -33,7 +32,7 @@
    issue や着手の指示が ADR を書くと指定していても、この判定を先に通す
    ADR にしない選択の理由は、コミットの本文と、そのモジュールの冒頭のコメントに書く（規範は `.claude/rules/coding.md`「コメント」節）
    ADR にしなかった事柄は列挙しない（判定が上の一問なので、一覧が無くても次に書く人が同じ答えに至る）
-   未決の論点は issue、順序は `docs/ROADMAP.md`、現況は `docs/ARCHITECTURE.md` が持つ
+   未決の論点と issue どうしの依存は issue、現況は `docs/ARCHITECTURE.md` が持つ
 6. **ADR は一度書かれて何度も参照されるので、書く労力より読む労力を減らす方を選ぶ**
    - 全節に当てる
    - 決定そのものが値であるもの（値域・固定する版・上限・案の比較）と状況は表にする
@@ -119,7 +118,7 @@ ADR の外（コード・現況の文書・issue・PR）から指すときは、
 | [20260830-ownership-granularity](20260830-ownership-granularity.md) | 0020 | 所有権を、所有のルートにだけ持たせる | 2026-08-30 | supersede 済み（→ 20260906-ownership-granularity） |
 | [20260830-status-value-set](20260830-status-value-set.md) | 0017 | `status` の値域を、比喩を外して組み直す | 2026-08-30 | 採用 |
 | [20260831-ai-provider-scope](20260831-ai-provider-scope.md) | 0021 | AI を呼び出すコードをプロバイダ単位で切り、深さをプロバイダの設定にまとめる | 2026-08-31 | supersede 済み（→ 20260915-ai-provider-per-user） |
-| [20260901-retire-next-md](20260901-retire-next-md.md) | 0023 | 申し送りの層（`NEXT.md`）を畳む | 2026-09-01 | 採用 |
+| [20260901-retire-next-md](20260901-retire-next-md.md) | 0023 | 申し送りの層（`NEXT.md`）を畳む | 2026-09-01 | supersede 済み（→ 20261230-order-outside-repository） |
 | [20260901-session-security](20260901-session-security.md) | 0022 | セッションの守りを既定に委ねず、明示と実際の応答で持つ | 2026-09-01 | 採用 |
 | [20260902-env-file-scope](20260902-env-file-scope.md) | 0024 | `.env*` を Claude が触ってよい範囲を、読みと書きで別々に引く | 2026-09-02 | 採用 |
 | [20260902-ownership-before-auth](20260902-ownership-before-auth.md) | 0031 | 所有者を認証より先にデータ層へ入れ、Better Auth の四表はモデル名も列名も生成されたまま同居させる | 2026-09-02 | supersede 済み（→ 20260909-ownership-before-auth） |
@@ -160,6 +159,7 @@ ADR の外（コード・現況の文書・issue・PR）から指すときは、
 | [20261114-static-security-headers](20261114-static-security-headers.md) | — | セキュリティヘッダは全経路に静的に付け、スクリプトを絞る CSP は入れない | 2026-11-14 | 採用 |
 | [20261114-turn-failure-log-in-db](20261114-turn-failure-log-in-db.md) | — | 一往復の失敗を DB の表に記録し、管理者のホームに未確認の件数を出す | 2026-11-14 | 採用 |
 | [20261114-user-data-erasure-and-export](20261114-user-data-erasure-and-export.md) | — | 利用者は問い一件と全データを物理削除でき、全データを JSON と Markdown で書き出せる | 2026-11-14 | 採用 |
+| [20261230-order-outside-repository](20261230-order-outside-repository.md) | — | 作る順序の管理をリポジトリの外へ移し、申し送りの層を持たない（20260901-retire-next-md の改訂） | 2026-12-30 | 採用 |
 
 並びは識別子の辞書順で、`docs/adr/` のファイルの並びと一致する。
 `旧番号` は、識別子を決定日と slug の組へ改める前の 4 桁の連番で、書いた順を表す。
@@ -176,6 +176,9 @@ open な issue と PR の本文、適用済みの migration のコメントは�
 **旧番号 0027 までのレコードは `VISION.md`・`ARCHITECTURE.md`・`HARNESS.md`・`ROADMAP.md`・`DEPLOY.md`・`DESIGN.md` をルート直下の一枚として指している。**
 [20260906-docs-under-docs](20260906-docs-under-docs.md) で `docs/` へ寄せたので、それより前のレコードにある 6 本は `docs/` 直下と読む。
 `DESIGN.md` はさらに規範と記述へ分かれ、守らせる規則は `.claude/rules/design.md` が持つ。
+
+**20261230-order-outside-repository より前のレコードは `ROADMAP.md` を現存する文書として指している。**
+[20261230-order-outside-repository](20261230-order-outside-repository.md) で削除したので、順番とその理由は git の履歴、進め方の規約は `CLAUDE.md`「git」で読む。
 
 **旧番号 0037 までのレコードは、ファイル名・関数名・環境変数名・値の一覧を決定の本体に持つ。**
 規約 7（決定はアーキテクチャの水準で書き、個別の実装に関与しない）より前に書かれたので、それらは決定時点の例と読み、現況はコードと現況の文書で確かめる。

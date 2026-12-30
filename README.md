@@ -32,7 +32,7 @@ MVP の縦一本（問い投入 → 二視点 AI との対話 → キーワー�
 サインインできるのは許可リストに載った Google アカウントだけで、公開登録は無い。
 出す手順は [docs/DEPLOY.md](docs/DEPLOY.md)。
 
-どの順で何を作るかは [docs/ROADMAP.md](docs/ROADMAP.md)、いま何に着手しているかは GitHub Issues が持つ。
+残る作業と、いま何に着手しているかは GitHub Issues が持つ。
 
 ## 技術スタック
 
@@ -52,7 +52,6 @@ Next.js (App Router) + TypeScript。
 - [docs/VISION.md](docs/VISION.md) — なぜ作るか。問題意識・中心メタファー・設計原理
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — いまどうなっているか。技術スタック・データモデル・二体 AI のオーケストレーション
 - [docs/DESIGN.md](docs/DESIGN.md) — どう見えて、どう触れるか。色・書体・余白・状態の見せ方・残す摩擦
-- [docs/ROADMAP.md](docs/ROADMAP.md) — 作る順序と、その理由
 - [docs/HARNESS.md](docs/HARNESS.md) — 何をもって「動いた」と言うか。L0〜L5 の検証層
 - [docs/DEPLOY.md](docs/DEPLOY.md) — 本番へどう出すか。秘密の置き場・セットアップ・切り戻し
 - [docs/adr/](docs/adr/) — なぜそう決めたか。1決定1レコードで追記のみ
